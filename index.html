@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planner de 6 meses</title>
+<meta name="claude:search" content="Planner de 26 semanas em português para marcar leitura, treino e sono a cada dia e acompanhar 12 livros. Um aplicativo de hábitos com grade de progresso.">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f7a5c">
+<style>
+:root{color-scheme:light;--bg:#eef2f0;--card:#fff;--ink:#17302a;--mut:#5b6f69;--ac:#1f7a5c;--on:#fff;--line:#ccd8d3;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10201c;--card:#182d27;--ink:#e6f0ec;--mut:#9bb1aa;--ac:#59c79f;--on:#0c1a16;--line:#2e473f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10201c;--card:#182d27;--ink:#e6f0ec;--mut:#9bb1aa;--ac:#59c79f;--on:#0c1a16;--line:#2e473f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}h1{font:700 2rem/1.1 Georgia,serif;margin:8px 0}p{color:var(--mut);margin:4px 0 12px}
+nav{display:flex;gap:6px;margin:12px 0}button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+button{cursor:pointer}nav button{flex:1}[aria-pressed=true]{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.row{display:block;width:100%;text-align:left;margin-bottom:8px;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.d{aspect-ratio:1;border-radius:4px;background:var(--line)}
+</style></head><body><main>
+<h1>Seus 6 meses</h1><p id="resumo"></p>
+<nav><button data-t="hoje">Hoje</button><button data-t="prog">Progresso</button><button data-t="livros">Livros</button></nav>
+<section id="v"></section></main>
+<script>
+const K='planner6',H=['Li as páginas do dia','Fiz o treino do dia','Dormi bem'];
+const L=['O Poder do Hábito','Roube Como um Artista','Hábitos Atômicos','Mostre Seu Trabalho','As Armas da Persuasão','Como Falar em Público e Encantar as Pessoas','Como Evitar Preocupações e Começar a Viver','Mindset','Os 7 Hábitos das Pessoas Altamente Eficazes','Essencialismo','Inteligência Emocional','Trabalho Focado'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let s={start:'2027-01-04',dias:{},livros:{}},tab='hoje';
+try{Object.assign(s,JSON.parse(localStorage.getItem(K))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};
+const day=i=>{const d=new Date(s.start+'T12:00');d.setDate(d.getDate()+i);return iso(d)};
+function btn(txt,on,fn){const b=document.createElement('button');b.className='row';b.textContent=(on?'✓ ':'')+txt;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();save();draw()};return b}
+function el(tag,txt){const e=document.createElement(tag);e.textContent=txt;return e}
+function draw(){
+ const hoje=iso(new Date()),n=Math.round((new Date(hoje+'T12:00')-new Date(s.start+'T12:00'))/864e5);
+ const sem=Math.floor(n/7)+1,pag=sem<=9?20:sem<=17?25:30;
+ document.getElementById('resumo').textContent=n<0?'Começa em '+(-n)+(n==-1?' dia.':' dias.'):sem>26?'Você chegou ao fim das 26 semanas.':'Semana '+sem+' de 26. Meta: '+pag+' páginas por dia.';
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==tab));
+ const v=document.getElementById('v');v.replaceChildren();
+ if(tab=='hoje'){
+  const m=s.dias[hoje]||[];
+  H.forEach((h,i)=>v.append(btn(h,!!m[i],()=>{m[i]=!m[i];s.dias[hoje]=m})));
+  v.append(el('p','Falhou um dia? Volte no outro, sem compensar.'));
+  const lab=el('label','Data de início '),inp=document.createElement('input');inp.type='date';inp.value=s.start;
+  inp.onchange=()=>{if(inp.value){s.start=inp.value;save();draw()}};lab.append(inp);v.append(lab);
+ }else if(tab=='prog'){
+  v.append(el('p','Cada quadrado é um dia. Quanto mais forte a cor, mais itens feitos.'));
+  const g=el('div','');g.className='grid';
+  for(let i=0;i<182;i++){const k=day(i),q=(s.dias[k]||[]).filter(Boolean).length,c=el('div','');c.className='d';c.title=k.split('-').reverse().join('/')+': '+q+' de 3';if(q){c.style.background='var(--ac)';c.style.opacity=.25+q*.25}g.append(c)}
+  v.append(g);
+ }else{
+  v.append(el('p',L.filter((_,i)=>s.livros[i]).length+' de 12 livros terminados.'));
+  L.forEach((t,i)=>v.append(btn(t,!!s.livros[i],()=>s.livros[i]=!s.livros[i])));
+ }
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
